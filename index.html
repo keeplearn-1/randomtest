@@ -1,0 +1,138 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: Arial, Helvetica, sans-serif; font-size: 15px; color: #333; background: #f0f4f9; padding: 20px 16px; }
+.card { background: #fff; border-radius: 10px; box-shadow: 0 2px 16px rgba(0,100,164,0.10); max-width: 580px; width: 100%; padding: 24px 28px; margin: 0 auto; }
+.header h1 { font-size: 18px; color: #0064a4; margin-bottom: 4px; }
+.header p { font-size: 12px; color: #888; margin-bottom: 18px; }
+.progress-track { height: 6px; background: #dde8f3; border-radius: 3px; margin-bottom: 4px; }
+.progress-fill { height: 6px; background: #0064a4; border-radius: 3px; transition: width 0.35s ease; }
+.progress-label { font-size: 11px; color: #aaa; text-align: right; margin-bottom: 16px; }
+.q-num { font-size: 11px; font-weight: bold; letter-spacing: 0.07em; text-transform: uppercase; color: #0064a4; margin-bottom: 5px; }
+.q-text { font-size: 15px; font-weight: bold; color: #1a1a1a; margin-bottom: 16px; line-height: 1.45; }
+.options { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+.opt { display: flex; align-items: center; gap: 11px; border: 1.5px solid #ddd; border-radius: 7px; padding: 10px 13px; cursor: pointer; font-size: 13px; color: #333; background: #fff; transition: border-color 0.15s, background 0.15s; text-align: left; width: 100%; }
+.opt:hover:not(:disabled) { border-color: #0064a4; background: #f0f6fc; }
+.opt .letter { width: 24px; height: 24px; border-radius: 50%; background: #eef2f7; color: #0064a4; font-size: 11px; font-weight: bold; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: background 0.15s, color 0.15s; }
+.opt.correct { border-color: #1e8449; background: #eafaf1; }
+.opt.correct .letter { background: #1e8449; color: #fff; }
+.opt.wrong { border-color: #c0392b; background: #fdecea; }
+.opt.wrong .letter { background: #c0392b; color: #fff; }
+.opt:disabled { cursor: default; }
+.feedback { border-radius: 7px; padding: 10px 13px; font-size: 13px; line-height: 1.55; margin-bottom: 16px; display: none; }
+.feedback.show { display: block; }
+.feedback.correct { background: #eafaf1; border-left: 4px solid #1e8449; color: #145a32; }
+.feedback.wrong { background: #fdecea; border-left: 4px solid #c0392b; color: #7b241c; }
+.next-btn { background: #0064a4; color: #fff; border: none; border-radius: 7px; padding: 10px 24px; font-size: 14px; cursor: pointer; font-weight: bold; width: 100%; }
+.next-btn:hover { background: #004f83; }
+.next-btn:disabled { background: #b0c8de; cursor: default; }
+.result { text-align: center; padding: 8px 0; display: none; }
+.score-circle { width: 90px; height: 90px; border-radius: 50%; background: #EAF3FB; border: 4px solid #0064a4; display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 0 auto 14px; }
+.score-big { font-size: 32px; font-weight: bold; color: #0064a4; line-height: 1; }
+.score-denom { font-size: 13px; color: #0064a4; }
+.result-title { font-size: 17px; font-weight: bold; color: #1a1a1a; margin-bottom: 7px; }
+.result-msg { font-size: 13px; color: #555; line-height: 1.6; margin-bottom: 18px; }
+.retry-btn { background: #fff; color: #0064a4; border: 2px solid #0064a4; border-radius: 7px; padding: 9px 22px; font-size: 13px; cursor: pointer; font-weight: bold; }
+.retry-btn:hover { background: #EAF3FB; }
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="header">
+    <h1>New Student Orientation Quiz</h1>
+    <p>School of Social Sciences — UCI</p>
+  </div>
+  <div class="progress-track"><div class="progress-fill" id="prog"></div></div>
+  <div class="progress-label" id="prog-label">1 / 5</div>
+  <div id="quiz">
+    <div class="q-num" id="q-num"></div>
+    <div class="q-text" id="q-text"></div>
+    <div class="options" id="options"></div>
+    <div class="feedback" id="feedback"></div>
+    <button class="next-btn" id="next-btn" disabled onclick="nextQ()">Next question</button>
+  </div>
+  <div class="result" id="result">
+    <div class="score-circle">
+      <div class="score-big" id="score-big"></div>
+      <div class="score-denom" id="score-denom"></div>
+    </div>
+    <div class="result-title" id="result-title"></div>
+    <div class="result-msg" id="result-msg"></div>
+    <button class="retry-btn" onclick="restart()">Try again</button>
+  </div>
+</div>
+<script>
+const Q=[{q:"Where is the Social Sciences Advising Office?",opts:["Aldrich Hall 100","Social Science Tower (SST) 228","Mesa Court Admin Building","Langson Library, 4th Floor"],ans:1,right:"Correct! SST 228 is the advising office. Appointments are booked through Navigate.",wrong:"Not quite — it's SST 228. Appointments are booked through Navigate."},{q:"What is the minimum cumulative GPA for good academic standing?",opts:["1.5","1.8","2.0","2.5"],ans:2,right:"Correct! A 2.0 cumulative UCI GPA is required. Falling below places you on Academic Probation.",wrong:"The answer is 2.0. Falling below that GPA places you on Academic Probation."},{q:"Which platform do you use to book an advising appointment?",opts:["ZotPortal","Navigate","DegreeWorks","StudentAccess"],ans:1,right:"Correct! Navigate (navigate.uci.edu) is for scheduling appointments.",wrong:"It's Navigate (navigate.uci.edu) — DegreeWorks is for tracking degree progress."},{q:"By when must transfer students declare their major?",opts:["End of Week 1","End of Week 3","End of Week 5","Anytime first quarter"],ans:1,right:"Correct! Transfer students should declare by end of Week 3 of their first quarter.",wrong:"Transfer students should declare by end of Week 3 of their first quarter."},{q:"Can you use Pass/No Pass for your major requirements?",opts:["Yes, for any course","Yes, with advisor approval","No — major courses need a letter grade","Only in junior/senior year"],ans:2,right:"Correct! All major and school-required courses must be taken for a letter grade.",wrong:"No — all major courses must be taken for a letter grade. P/NP is only for electives."}];
+const L=['A','B','C','D'];
+let cur=0,score=0,answered=false;
+function render(){
+  const q=Q[cur];
+  document.getElementById('q-num').textContent=`Question ${cur+1} of ${Q.length}`;
+  document.getElementById('q-text').textContent=q.q;
+  document.getElementById('prog').style.width=`${(cur/Q.length)*100}%`;
+  document.getElementById('prog-label').textContent=`${cur+1} / ${Q.length}`;
+  const opts=document.getElementById('options');
+  opts.innerHTML='';
+  q.opts.forEach((o,i)=>{
+    const btn=document.createElement('button');
+    btn.className='opt';
+    btn.innerHTML=`<span class="letter">${L[i]}</span><span>${o}</span>`;
+    btn.onclick=()=>pick(i);
+    opts.appendChild(btn);
+  });
+  const fb=document.getElementById('feedback');
+  fb.className='feedback';fb.innerHTML='';
+  const nb=document.getElementById('next-btn');
+  nb.disabled=true;
+  nb.textContent=cur===Q.length-1?'See my results':'Next question';
+  answered=false;
+}
+function pick(idx){
+  if(answered)return;
+  answered=true;
+  const q=Q[cur];
+  const btns=document.querySelectorAll('.opt');
+  btns.forEach(b=>b.disabled=true);
+  btns[idx].classList.add(idx===q.ans?'correct':'wrong');
+  if(idx!==q.ans)btns[q.ans].classList.add('correct');
+  const fb=document.getElementById('feedback');
+  const ok=idx===q.ans;
+  if(ok)score++;
+  fb.classList.add('show',ok?'correct':'wrong');
+  fb.innerHTML=`<strong>${ok?'Nice work!':'Not quite.'}</strong> ${ok?q.right:q.wrong}`;
+  document.getElementById('next-btn').disabled=false;
+}
+function nextQ(){
+  cur++;
+  if(cur>=Q.length)showResult();
+  else render();
+}
+function showResult(){
+  document.getElementById('prog').style.width='100%';
+  document.getElementById('prog-label').textContent=`${Q.length} / ${Q.length}`;
+  document.getElementById('quiz').classList.add('hidden');
+  document.getElementById('result').style.display='block';
+  document.getElementById('score-big').textContent=score;
+  document.getElementById('score-denom').textContent=`/ ${Q.length}`;
+  let t,m;
+  if(score===5){t="Perfect score!";m="You're well-prepared for your first advising appointment. See you in SST 228!";}
+  else if(score>=3){t="Good job!";m="You've got the basics down. Review the questions you missed, then book through Navigate.";}
+  else{t="Keep exploring!";m="No worries — that's what orientation is for. Read the advising resources and try again.";}
+  document.getElementById('result-title').textContent=t;
+  document.getElementById('result-msg').textContent=m;
+}
+function restart(){
+  cur=0;score=0;answered=false;
+  document.getElementById('quiz').classList.remove('hidden');
+  document.getElementById('result').style.display='none';
+  render();
+}
+render();
+</script>
+</body>
+</html>
